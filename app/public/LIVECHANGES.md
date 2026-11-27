@@ -1,6 +1,6 @@
 # Fenster Glazing Live Changes Runbook
 
-Last updated: 2026-11-18
+Last updated: 2026-11-27
 
 This is the short operational guide for any Codex agent or developer making changes after launch. Read this before touching test or live.
 
@@ -12,6 +12,18 @@ This is the short operational guide for any Codex agent or developer making chan
 - **Never render a per-visitor value into the page config.** The same caching makes it a leak, not just a dead value: a reference printed into cacheable HTML is baked into the cached copy and served to every later visitor of that page. `adAttributionRef` was removed from `fenster_enqueue_website_tracking_config()` for exactly this.
 
 ## Current Truth
+
+- **HOMEPAGE A/B TEST ENDED: THE ORIGINAL HOMEPAGE IS BACK ON `/` FOR EVERYONE, LIVE 2026-11-27 10:42 UTC, RELEASE 13 (ONE-FILE CHANGE ON LIVE'S OWN SOURCE).** Owner: *"End test, original back"*.
+  - **Why:** Marketing Dashboard leads (quote finished or form sent) per homepage visitor: original 24 of 310 (7.7%, 20 Oct-10 Nov), A 5 of 144 (3.5%) and B 2 of 128 (1.6%) (13-26 Nov). Original against A+B, one-sided Fisher p ≈ 0.004. Leads from people who never saw the homepage also fell about 25% over the same weeks, so part of the drop is seasonal; homepage leads halved.
+  - **What, all in `inc/generated-pages.php`:**
+    - `fenster_home_ab_running()` is true on `test.fensterglazing.com` only, so live's splitter no longer runs.
+    - `fenster_home_ab_bare_home()` no longer asks whether the test runs, so bare `/` stays `private, no-store`. This is deliberate: a cached `/` could carry a crawler's `trackingAllowed = false` to every person for an hour until the M1 fix ships.
+    - `/?home=a` and `/?home=b` still answer, noindex and canonical `/`, for old links. Nobody is sent there any more.
+  - **Dashboard:** from 10:42 UTC on 27 Nov, homepage events are on `/` again (main.js tags variants only from the `?home=` address). Events on `/?home=a|b` after that time come from old links or open tabs.
+  - **Release:** parent asserted by `md5sum -c parent13.md5` (`90d8ebb09be8`, release 12's copy). Proved in a hard-linked `themes/fenster-release` through WP-CLI renders, removed after: the crawler `/` was byte-identical to before, the person `/` was the crawler page with tracking on, and `/?home=a` and `/casement-windows/` were unchanged. Dry run exactly 1 `>fcsT`, then residual 0. CRLF kept. `php -l` passed. Backup `~/ab-release/backup13-20261127-104228.tar`. Socket purge `msg:OK`. Shipped `inc/generated-pages.php` `d1c28c26c42e`.
+  - **Undo:** extract the backup over `themes/fenster`, then purge through the socket.
+  - **Verified on live** in a real browser: `/` returns `200`, 153 KB, `private, no-store`, with no splitter and no redirect. It shows the original hero ("Windows and doors, fitted properly across Milton Keynes"), the winter banner and `trackingAllowed = true`, with no console errors. `/?home=a` returns `200`, public-cached, noindex.
+  - **Note:** SiteGround now drops plain `curl` connections to live (TLS closed), so check live in the browser pane.
 
 - **24 GUIDES AND 51 COMMERCIAL AREA PAGES REVAMPED AND LINKED IN, LIVE 2026-11-18 11:50 UTC, RELEASE 12 (11-FILE TRANSPLANT ON LIVE'S OWN SOURCE).** Owner: *"fix them all - like complete revamp them all"*, then *"Yes, do both"* to source-checking the area facts and putting everything live.
   - **Why:** a crawl of live on 18 November found 68 sitemap pages with no internal link from anywhere: 32 `/commercial-glazing-<area>/` pages and 36 others, made up of older guides, `/careers/` and `/why-choose-fenster-over-anglian/`.
