@@ -1,6 +1,6 @@
 # Fenster Glazing Live Changes Runbook
 
-Last updated: 2026-11-27
+Last updated: 2026-12-02
 
 This is the short operational guide for any Codex agent or developer making changes after launch. Read this before touching test or live.
 
@@ -12,6 +12,16 @@ This is the short operational guide for any Codex agent or developer making chan
 - **Never render a per-visitor value into the page config.** The same caching makes it a leak, not just a dead value: a reference printed into cacheable HTML is baked into the cached copy and served to every later visitor of that page. `adAttributionRef` was removed from `fenster_enqueue_website_tracking_config()` for exactly this.
 
 ## Current Truth
+
+- **BOOKING FORM 10AM TO 4PM WITH ONE-BOX STEPS, LIVE 2026-12-02 10:26 UTC, RELEASE 14 (7-FILE TRANSPLANT ON LIVE'S OWN SOURCE).** Owner: *"nice push live"*. `92f14091` on `main`.
+  - **What:** consultation times are 10am to 4pm hourly, and past times are refused in the form and on the server, on the UK clock. Calendar, times and details swap in one panel. AdminBase notes now carry project, appointment, company and timescale for every enquiry form. The customer email lists the booking details. Garbled ticks and arrows fixed in six CSS rules. The advice section on the booking page is solid white.
+  - **Not explained:** a customer's report that the office received only a postcode. The server rejects a consultation without name, email, phone and postcode.
+  - **Build base:** live's `src/js/main.js` plus `main`'s `initHomeB` block rebuilds byte for byte to live's bundle (`75caaf8c2084`). Live's source folder lacks that block, so a bundle built from it alone drops homepage B. Live's `main.css` is its own source plus a 6.5KB homepage B tail, kept unchanged. `inc/adminbase.php` was edited by hand because live has no `fenster_lead_source_summary()`.
+  - **Release:** `md5sum -c` on `parent14.md5`, dry run exactly 7 `>fcsT`, all 7 hash to `release14.md5` after. Backup `~/ab-release/backup14-20261202-102634.tar`. Socket purge `msg:OK`.
+  - **Shipped:** `main.css` `0da6de3cc15d`, `main.js` `622d53d73b31`, `adminbase.php` `e33d9d3beb44`, `enquiries.php` `a0b3bb88351a`, `src/js/main.js` `662647ddbbc9`, `main.scss` `6ee3a049b0c8`, `enquiry-form.php` `77e655a5dad0`.
+  - **Undo:** extract the backup over `themes/fenster`, then purge through the socket.
+  - **Verified on live** in a real browser without submitting: served `main.css?ver=1796207194-927755`; at 10:26 the 10am slot was off and 11am to 4pm on; all fields present and the chosen date and time reach the hidden fields; panel 429px for times and 577px for details; tick and white band correct; no sideways overflow, no console errors; `/`, `/?home=a`, `/online-quote/`, `/casement-windows/`, `/contact/`, `/commercial-glazing/` and two commercial area pages `200`. A real submission, email and AdminBase delivery were not tested.
+  - **Do not full-sync `main` to test or live:** a dry run to test on 2 December would have deleted the winter guide, commercial area pages and footer badges, which `main` does not have.
 
 - **HOMEPAGE A/B TEST ENDED: THE ORIGINAL HOMEPAGE IS BACK ON `/` FOR EVERYONE, LIVE 2026-11-27 10:42 UTC, RELEASE 13 (ONE-FILE CHANGE ON LIVE'S OWN SOURCE).** Owner: *"End test, original back"*.
   - **Why:** Marketing Dashboard leads (quote finished or form sent) per homepage visitor: original 24 of 310 (7.7%, 20 Oct-10 Nov), A 5 of 144 (3.5%) and B 2 of 128 (1.6%) (13-26 Nov). Original against A+B, one-sided Fisher p ≈ 0.004. Leads from people who never saw the homepage also fell about 25% over the same weeks, so part of the drop is seasonal; homepage leads halved.
