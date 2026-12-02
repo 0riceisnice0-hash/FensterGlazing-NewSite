@@ -67,7 +67,7 @@ The design is deliberately **clean and text-led**: no big cropped hero banner.
 Each detail page is a short lead, a two-column hero (condensed text + one lead
 image), a scannable specification strip, a written overview, a specification /
 installers aside, and an uncropped masonry photo gallery. It sits on the
-continuous page gradient with white panels, per `STYLE.md`.
+continuous page gradient with white panels, per `design.md`.
 
 ### Files involved
 
@@ -407,7 +407,7 @@ The internal commercial deck carries them. The website does not.
 
 ## 4. Writing the copy
 
-Follow `STYLE.md`. In short:
+Follow `design.md`. In short:
 
 - Write as Fenster, direct **we / you** voice. Never third person ("Fenster
   does X").
@@ -622,7 +622,7 @@ The page is linked from:
 - the **homepage** proof-wall link (`template-parts/sections/home-experience.php`).
 
 If you want more entry points, add them tastefully (avoid filler link bands per
-`STYLE.md`).
+`design.md`).
 
 ---
 

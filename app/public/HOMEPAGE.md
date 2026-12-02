@@ -8,7 +8,7 @@ Use:
 
 - `AI.md` for site-wide coding and QA rules.
 - `HANDOVER.md` for whole-site architecture/context.
-- `STYLE.md` for site-wide visual styling, including the continuous page background rule.
+- `design.md` for site-wide visual styling, including the continuous page background rule.
 - `PROGRESS.md` for dated progress reports.
 
 Homepage URL:
@@ -334,7 +334,7 @@ Current fields include:
 
 Desktop field rows can use two columns. Mobile fields collapse to one column.
 
-Homepage form typography follows the site-wide form rules in `STYLE.md`: form headings should stay at supporting content scale, not hero scale.
+Homepage form typography follows the site-wide form rules in `design.md`: form headings should stay at supporting content scale, not hero scale.
 
 ## Local-Service Links
 
@@ -375,7 +375,7 @@ The Fenster column includes:
 
 ## Continuous Background
 
-This is the homepage-specific implementation of the site-wide continuous background rule in `STYLE.md`.
+This is the homepage-specific implementation of the site-wide continuous background rule in `design.md`.
 
 The homepage uses the shared moving page gradient below the hero:
 

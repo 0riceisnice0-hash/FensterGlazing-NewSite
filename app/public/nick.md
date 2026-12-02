@@ -8,7 +8,7 @@ Last updated: 2026-08-11
 
 If nobody pointed you here, this file does not apply to you. The other machine on this project is Zac's Windows PC, and every Windows path and PowerShell command in the other docs belongs to that machine. Do not follow this file there.
 
-Nothing here changes a single project rule. `LIVECHANGES.md` is still law, `AI.md` is still the rulebook, `STYLE.md` and `TONEOFVOICE.md` still decide how pages look and sound. This file only tells you where things live on this machine and how to translate the commands.
+Nothing here changes a single project rule. `LIVECHANGES.md` is still law, `AI.md` is still the rulebook, `design.md` still decides how pages look and sound. This file only tells you where things live on this machine and how to translate the commands.
 
 ## Translating the other docs
 

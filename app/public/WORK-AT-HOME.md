@@ -14,7 +14,7 @@ Before doing any work from home, read the usual tracked project documents in thi
 2. `HANDOVER.md`
 3. `LIVECHAT.md`
 4. `LIVECHANGES.md`
-5. `STYLE.md`
+5. `design.md`
 6. `AUDIT.md`
 7. `PROGRESS.md`
 
@@ -86,6 +86,6 @@ For deploy commands, backups and live-safety rules, use `LIVECHANGES.md`.
 
 For Legend AI assistant behaviour, use `LIVECHAT.md`.
 
-For visual/design rules, use `STYLE.md`.
+For visual/design rules, use `design.md`.
 
 This document only explains the home-PC operating constraints.

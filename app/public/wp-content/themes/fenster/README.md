@@ -7,7 +7,7 @@ Read these first from the repo/public root before making changes:
 - `app/public/AI.md` for coding rules and QA gates.
 - `app/public/HANDOVER.md` for current architecture and route context.
 - `app/public/LIVECHANGES.md` for GitHub/SiteGround deploy workflow.
-- `app/public/STYLE.md` for visual/design rules.
+- `app/public/design.md` for visual/design rules.
 - `app/public/AUDIT.md` for launch backlog and SEO/performance status.
 
 Latest known live commit when this README was updated: `aff62a0`.
