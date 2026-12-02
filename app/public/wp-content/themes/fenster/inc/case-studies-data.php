@@ -108,6 +108,53 @@ function fenster_case_studies(): array
     $director_adam = $fitter('Adam Butcher', 'Commercial Director', 'adam-butcher-scaled.jpg');
 
     $cache = [
+        'upvc-casement-windows-crownhill-milton-keynes' => [
+            'title' => 'uPVC casement windows, Crownhill',
+            'location' => 'Crownhill, Milton Keynes',
+            'type' => 'Residential',
+            'date' => '2026-11-25',
+            'priced_by' => 'both',
+            'summary' => 'Six rosewood uPVC casement windows from the Liniar EnergyPlus 70mm range, triple glazed, fitted to a home in Crownhill, Milton Keynes.',
+            'lead' => 'Six rosewood uPVC casement windows fitted across a Crownhill home, from the bedrooms to the kitchen.',
+            'products' => [
+                ['label' => 'uPVC casement windows', 'url' => $casement],
+            ],
+            'colour' => ['label' => 'Rosewood grain', 'url' => $colour_link('upvc', 'rosewood')],
+            'specs' => [
+                ['label' => 'Product', 'value' => 'Six uPVC casement windows'],
+                ['label' => 'System', 'value' => 'Liniar EnergyPlus 70mm uPVC'],
+                ['label' => 'Colour', 'value' => 'Rosewood outside, white inside'],
+                ['label' => 'U-value', 'value' => '0.95 W/m²K'],
+            ],
+            'overview' => [
+                'Our team recently installed six uPVC replacement windows in Crownhill. These <a href="' . $casement . '">uPVC casement windows</a> are from the 70mm Liniar EnergyPlus range, the profile system we use for our casement windows. They are finished in <a href="' . $colour_link('upvc', 'rosewood') . '">rosewood grain</a> outside, which sits against the red brick front of the house, and in smooth white inside. They went into the front bedroom, back bedroom, bathroom, en-suite, landing and kitchen, six windows in all.',
+                'Every window has <a href="' . esc_url(home_url('/casement-windows/#fg-glass-makeup-title')) . '">triple glazing</a> in a toughened 36mm unit, with white <a href="' . esc_url(home_url('/casement-windows/#window-handle-finishes')) . '">Signature handles</a> and trickle vents in the head of the frame. The bathroom and en-suite take <a href="' . esc_url(home_url('/obscured-glass/?glass=florielle')) . '">Florielle obscure glass</a>, so those two rooms keep their privacy.',
+                'The frames have a co-extruded bubble gasket for continuous draught and rain protection, which shows most on exposed elevations. Together the 70mm profile and the 36mm triple glazed unit give a U-value of 0.95 W/m²K, and the range is A+ rated.',
+            ],
+            'installed' => [
+                'Six uPVC casement windows, Liniar EnergyPlus 70mm',
+                'Rosewood grain outside, smooth white inside',
+                'Triple glazed toughened units',
+                'Florielle obscure glass in the bathroom and en-suite',
+                'White Signature handles and head trickle vents',
+            ],
+            'installers' => [$fitter_johnnie, $fitter_shane],
+            'images' => [
+                ['src' => $img . 'cs-crownhill-casement-outside.jpg', 'caption' => 'Rosewood uPVC casement windows on the front of the house.'],
+                ['src' => $img . 'cs-crownhill-casement-inside.jpg', 'caption' => 'Rosewood uPVC casement window seen straight on from outside.'],
+                ['src' => $img . 'cs-crownhill-casement-inside-2.jpg', 'caption' => 'White inside face of a uPVC casement window.'],
+                ['src' => $img . 'cs-crownhill-casement-inside-3.jpg', 'caption' => 'Rosewood uPVC casement window seen from the side.'],
+                ['src' => $img . 'cs-crownhill-casement-outside-2.jpg', 'caption' => 'White uPVC casement window seen from inside, with plaster reveals.'],
+                ['src' => $img . 'cs-crownhill-casement-inside-4.jpg', 'caption' => 'UPVC casement window with a sill, seen from inside.'],
+            ],
+            'gallery_shape' => 'tall',
+            'card_image' => ['src' => $img . 'cs-crownhill-casement-card.jpg', 'caption' => 'Rosewood uPVC casement windows on the front of the house.'],
+            'seo' => [
+                'title_tag' => 'uPVC Casement Windows Case Study, Crownhill | Fenster Glazing',
+                'meta_description' => 'A real Fenster project in Crownhill: rosewood uPVC casement windows from the Liniar EnergyPlus 70mm range, triple glazed with white Signature handles.',
+            ],
+        ],
+
         'cowboy-builder-window-fix-loughton-milton-keynes' => [
             'title' => 'uPVC casement window, Loughton',
             'location' => 'Loughton, Milton Keynes',
