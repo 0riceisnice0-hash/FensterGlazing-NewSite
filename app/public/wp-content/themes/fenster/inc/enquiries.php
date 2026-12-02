@@ -320,6 +320,38 @@ function fenster_consultation_bank_holidays(): array
     return $dates;
 }
 
+/**
+ * The bookable consultation start times. The ONE definition: the form's buttons,
+ * its no-JavaScript select, the copy and the server check all read this.
+ *
+ * @return string[] Times in H:i format, Europe/London.
+ */
+function fenster_consultation_times(): array
+{
+    return ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
+}
+
+function fenster_consultation_time_label(string $time, string $separator = ' '): string
+{
+    $hour = (int) substr($time, 0, 2);
+
+    return (($hour % 12) ?: 12) . $separator . ($hour < 12 ? 'am' : 'pm');
+}
+
+/** First and last bookable time as copy: "10am to 4pm", or "10am and 4pm". */
+function fenster_consultation_hours(string $joiner = 'to'): string
+{
+    $times = fenster_consultation_times();
+
+    return fenster_consultation_time_label((string) reset($times), '') . ' ' . $joiner . ' ' . fenster_consultation_time_label((string) end($times), '');
+}
+
+/** Consultations happen in the UK, so their clock never depends on a server or site setting. */
+function fenster_consultation_timezone(): DateTimeZone
+{
+    return new DateTimeZone('Europe/London');
+}
+
 function fenster_consultation_is_bank_holiday(DateTimeInterface $date): bool
 {
     return in_array($date->format('Y-m-d'), fenster_consultation_bank_holidays(), true);
@@ -638,6 +670,15 @@ function fenster_enquiry_office_email(array $data, int $enquiry_id, array $attac
 function fenster_enquiry_customer_email(array $data): string
 {
     $logo = FENSTER_THEME_URI . '/assets/brand/18931%20Fenster%20Glazing%20Logo%20-%20White%20Background.png';
+    $appointment_panel = ! empty($data['appointment_display'])
+        ? '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 22px;">'
+            . fenster_enquiry_email_row('Preferred consultation', $data['appointment_display'])
+            . fenster_enquiry_email_row('Name', $data['name'])
+            . fenster_enquiry_email_row('Email', $data['email'])
+            . fenster_enquiry_email_row('Phone', $data['phone'])
+            . fenster_enquiry_email_row('Postcode', $data['location'])
+            . '</table>'
+        : '';
     /*
      * This panel quotes the customer's own words back to them, so unlike the
      * office one it is dropped when there are none. Telling the office that
@@ -674,7 +715,7 @@ function fenster_enquiry_customer_email(array $data): string
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:28px 12px;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border-radius:16px;overflow:hidden;">
 <tr><td style="padding:22px 28px;background:#ffffff;border-bottom:1px solid #dce7e5;"><img src="' . esc_url($logo) . '" width="170" alt="Fenster Glazing" style="display:block;max-width:170px;height:auto;"></td></tr>
-<tr><td style="padding:32px 28px;"><div style="color:#2eac66;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;">Enquiry received</div><h1 style="margin:12px 0;color:#06212a;font-size:28px;line-height:1.15;">Thanks, ' . esc_html($data['name']) . '.</h1><p style="margin:0 0 16px;color:#60727a;font-size:16px;line-height:1.65;">We have received your enquiry about <strong style="color:#06212a;">' . esc_html($data['project_type']) . '</strong>. A member of our team will come back to you as soon as possible.</p><p style="margin:0 0 22px;color:#60727a;font-size:16px;line-height:1.65;">If you have extra photos, drawings or schedules, send them to ' . esc_html($files_email) . '.</p>' . $message_panel . '</td></tr>
+<tr><td style="padding:32px 28px;"><div style="color:#2eac66;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;">Enquiry received</div><h1 style="margin:12px 0;color:#06212a;font-size:28px;line-height:1.15;">Thanks, ' . esc_html($data['name']) . '.</h1><p style="margin:0 0 16px;color:#60727a;font-size:16px;line-height:1.65;">We have received your enquiry about <strong style="color:#06212a;">' . esc_html($data['project_type']) . '</strong>. A member of our team will come back to you as soon as possible.</p><p style="margin:0 0 22px;color:#60727a;font-size:16px;line-height:1.65;">If you have extra photos, drawings or schedules, send them to ' . esc_html($files_email) . '.</p>' . $appointment_panel . $message_panel . '</td></tr>
 <tr><td style="padding:20px 28px;background:#f3f8f7;color:#60727a;font-size:13px;line-height:1.6;"><strong style="color:#06212a;">Fenster Glazing</strong><br>01908 429200 · info@fensterglazing.com</td></tr>
 </table></td></tr></table></body></html>';
 }
@@ -835,15 +876,14 @@ function fenster_process_enquiry(): array|WP_Error
     $has_appointment = $data['appointment_date'] !== '' || $data['appointment_time'] !== '';
     $data['appointment_display'] = '';
     if ($data['project_type'] === 'Consultation request' && ! $has_appointment) {
-        return fenster_enquiry_error('bad_appointment', 'Please choose a weekday within the next 30 days and a time between 9am and 4pm.');
+        return fenster_enquiry_error('bad_appointment', sprintf('Please choose a weekday within the next 30 days and a time between %s.', fenster_consultation_hours('and')));
     }
 
     if ($has_appointment) {
-        $timezone = wp_timezone();
+        $timezone = fenster_consultation_timezone();
         $appointment = DateTimeImmutable::createFromFormat('!Y-m-d', $data['appointment_date'], $timezone);
         $today = new DateTimeImmutable('today', $timezone);
         $last_bookable_day = $today->modify('+30 days');
-        $allowed_times = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
 
         if (
             ! $appointment
@@ -852,12 +892,17 @@ function fenster_process_enquiry(): array|WP_Error
             || $appointment > $last_bookable_day
             || (int) $appointment->format('N') > 5
             || fenster_consultation_is_bank_holiday($appointment)
-            || ! in_array($data['appointment_time'], $allowed_times, true)
+            || ! in_array($data['appointment_time'], fenster_consultation_times(), true)
+            // Today stays bookable only for times that have not arrived yet.
+            || new DateTimeImmutable($data['appointment_date'] . ' ' . $data['appointment_time'], $timezone) <= new DateTimeImmutable('now', $timezone)
         ) {
-            return fenster_enquiry_error('bad_appointment', 'Please choose a Monday to Friday date within the next 30 days, excluding bank holidays, and a time between 9am and 4pm.');
+            return fenster_enquiry_error('bad_appointment', sprintf('Please choose a Monday to Friday date within the next 30 days, excluding bank holidays, and a time between %s that has not already passed.', fenster_consultation_hours('and')));
         }
 
-        $data['appointment_display'] = wp_date('l j F Y', $appointment->getTimestamp(), $timezone) . ' at ' . wp_date('g a', strtotime($data['appointment_time']));
+        // The label comes from the chosen time itself. It used to go through
+        // wp_date(strtotime()), which reads the time as UTC and prints it in the
+        // site's zone, so on London time a summer booking read an hour late.
+        $data['appointment_display'] = wp_date('l j F Y', $appointment->getTimestamp(), $timezone) . ' at ' . fenster_consultation_time_label($data['appointment_time']);
     }
 
     $summary = implode("\n", array_filter([

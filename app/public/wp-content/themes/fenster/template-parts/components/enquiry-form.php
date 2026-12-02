@@ -63,7 +63,7 @@ $notices = [
     'bad_email' => ['title' => 'Please check your email address.', 'copy' => 'Enter a valid email address so the team can reply.'],
     'bad_phone' => ['title' => 'Please check your phone number.', 'copy' => 'Enter a valid UK phone number, such as 01908 429200 or 07123 456789.'],
     'bad_postcode' => ['title' => 'Please check your postcode.', 'copy' => 'Enter a valid UK postcode.'],
-    'bad_appointment' => ['title' => 'Please choose another appointment time.', 'copy' => 'Consultations can be requested Monday to Friday in the next 30 days, between 9am and 4pm, excluding bank holidays.'],
+    'bad_appointment' => ['title' => 'Please choose another appointment time.', 'copy' => sprintf('Consultations can be requested Monday to Friday in the next 30 days, between %s, excluding bank holidays and times that have already passed.', fenster_consultation_hours('and'))],
     'invalid' => ['title' => 'The form session expired.', 'copy' => 'Please refresh the page and send your enquiry again.'],
     'error' => ['title' => 'We could not save that enquiry.', 'copy' => 'Please call 01908 429200 or email info@fensterglazing.com and the team will help.'],
 ];
@@ -92,39 +92,39 @@ $notices = [
 
         <div class="fg-consultation-booking" data-fg-consultation-booking data-fg-consultation-bank-holidays="<?php echo esc_attr(wp_json_encode($bank_holidays)); ?>">
             <noscript>
-                <p><?php esc_html_e('Appointments are available Monday to Friday, from 9am to 4pm, excluding bank holidays.', 'fenster'); ?></p>
-                <label><span><?php esc_html_e('Preferred weekday', 'fenster'); ?> <em><?php esc_html_e('Required', 'fenster'); ?></em></span><input type="date" name="appointment_date" min="<?php echo esc_attr(wp_date('Y-m-d')); ?>" max="<?php echo esc_attr(wp_date('Y-m-d', strtotime('+30 days'))); ?>" required></label>
-                <label><span><?php esc_html_e('Preferred time', 'fenster'); ?> <em><?php esc_html_e('Required', 'fenster'); ?></em></span><select name="appointment_time" required><option value=""><?php esc_html_e('Select a time', 'fenster'); ?></option><?php foreach (['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'] as $time) : ?><?php $time_label = (((int) substr($time, 0, 2) % 12) ?: 12) . ((int) substr($time, 0, 2) < 12 ? ' am' : ' pm'); ?><option value="<?php echo esc_attr($time); ?>"><?php echo esc_html($time_label); ?></option><?php endforeach; ?></select></label>
+                <style>.fg-consultation-booking__stage[data-fg-consultation-stage]{display:none!important}.fg-consultation-booking__stage[data-fg-consultation-stage="details"]{display:block!important}</style>
+                <p><?php echo esc_html(sprintf(__('Appointments are available Monday to Friday, from %s, excluding bank holidays.', 'fenster'), fenster_consultation_hours())); ?></p>
+                <label><span><?php esc_html_e('Preferred weekday', 'fenster'); ?> <em><?php esc_html_e('Required', 'fenster'); ?></em></span><input type="date" name="appointment_date" min="<?php echo esc_attr(wp_date('Y-m-d', null, fenster_consultation_timezone())); ?>" max="<?php echo esc_attr(wp_date('Y-m-d', strtotime('+30 days'), fenster_consultation_timezone())); ?>" required></label>
+                <label><span><?php esc_html_e('Preferred time', 'fenster'); ?> <em><?php esc_html_e('Required', 'fenster'); ?></em></span><select name="appointment_time" required><option value=""><?php esc_html_e('Select a time', 'fenster'); ?></option><?php foreach (fenster_consultation_times() as $time) : ?><?php $time_label = fenster_consultation_time_label($time); ?><option value="<?php echo esc_attr($time); ?>"><?php echo esc_html($time_label); ?></option><?php endforeach; ?></select></label>
             </noscript>
-            <div class="fg-consultation-booking__stage" data-fg-consultation-stage="date">
-                <div class="fg-consultation-booking__intro">
-                    <span><?php esc_html_e('Step 1 of 3', 'fenster'); ?></span>
-                    <strong><?php esc_html_e('Pick a date for your free consultation.', 'fenster'); ?></strong>
-                    <p><?php esc_html_e('Tell us when suits and we will confirm it by phone or email. One of our experts comes to you, talks through the options for your property and prices the job before they leave. It is free, whether you go ahead or not.', 'fenster'); ?></p>
+            <div class="fg-consultation-booking__head" data-fg-consultation-head>
+                <button class="fg-consultation-booking__back" type="button" data-fg-consultation-back="date" aria-label="<?php esc_attr_e('Back to date selection', 'fenster'); ?>" title="<?php esc_attr_e('Back to date selection', 'fenster'); ?>" hidden><span aria-hidden="true">&#8592;</span></button>
+                <button class="fg-consultation-booking__back" type="button" data-fg-consultation-back="time" aria-label="<?php esc_attr_e('Back to time selection', 'fenster'); ?>" title="<?php esc_attr_e('Back to time selection', 'fenster'); ?>" hidden><span aria-hidden="true">&#8592;</span></button>
+                <div class="fg-consultation-booking__head-text" data-fg-consultation-head-text aria-live="polite">
+                    <span data-fg-consultation-step><?php esc_html_e('Step 1 of 3', 'fenster'); ?></span>
+                    <strong data-fg-consultation-title><?php esc_html_e('Pick a date for your free consultation.', 'fenster'); ?></strong>
+                    <p data-fg-consultation-subtitle><?php esc_html_e('Tell us when suits and we will confirm it by phone or email. One of our experts comes to you, talks through the options for your property and prices the job before they leave. It is free, whether you go ahead or not.', 'fenster'); ?></p>
                 </div>
+            </div>
+            <div class="fg-consultation-booking__panel" data-fg-consultation-panel>
+            <div class="fg-consultation-booking__stage" data-fg-consultation-stage="date" data-step="<?php esc_attr_e('Step 1 of 3', 'fenster'); ?>" data-title="<?php esc_attr_e('Pick a date for your free consultation.', 'fenster'); ?>">
                 <div class="fg-consultation-booking__calendar" data-fg-consultation-calendar aria-live="polite"></div>
                 <p class="fg-consultation-booking__availability" aria-label="<?php esc_attr_e('Consultation availability', 'fenster'); ?>">
                     <span><?php esc_html_e('Monday to Friday', 'fenster'); ?></span>
-                    <span><?php esc_html_e('9am to 4pm', 'fenster'); ?></span>
+                    <span><?php echo esc_html(fenster_consultation_hours()); ?></span>
                     <span><?php esc_html_e('Bank holidays excluded', 'fenster'); ?></span>
                 </p>
             </div>
-            <div class="fg-consultation-booking__stage" data-fg-consultation-stage="time" hidden>
-                <div class="fg-consultation-booking__times" data-fg-consultation-times>
-                <div><span><?php esc_html_e('Step 2 of 3', 'fenster'); ?></span><strong><?php esc_html_e('Choose a time between 9am and 4pm.', 'fenster'); ?></strong></div>
+            <div class="fg-consultation-booking__stage" data-fg-consultation-stage="time" data-step="<?php esc_attr_e('Step 2 of 3', 'fenster'); ?>" data-title="<?php echo esc_attr(sprintf(__('Choose a time between %s.', 'fenster'), fenster_consultation_hours('and'))); ?>" hidden>
                 <div class="fg-consultation-booking__time-options" role="group" aria-label="<?php esc_attr_e('Available consultation times', 'fenster'); ?>">
-                    <?php foreach (['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'] as $time) : ?>
-                        <?php $time_label = (((int) substr($time, 0, 2) % 12) ?: 12) . ((int) substr($time, 0, 2) < 12 ? ' am' : ' pm'); ?>
+                    <?php foreach (fenster_consultation_times() as $time) : ?>
+                        <?php $time_label = fenster_consultation_time_label($time); ?>
                         <button type="button" data-fg-consultation-time-option data-time="<?php echo esc_attr($time); ?>" aria-pressed="false"><?php echo esc_html($time_label); ?></button>
                     <?php endforeach; ?>
                 </div>
-                <button class="fg-consultation-booking__back" type="button" data-fg-consultation-back="date" aria-label="<?php esc_attr_e('Back to date selection', 'fenster'); ?>" title="<?php esc_attr_e('Back to date selection', 'fenster'); ?>"><span aria-hidden="true">&#8592;</span></button>
-                </div>
             </div>
-            <div class="fg-consultation-booking__stage" data-fg-consultation-stage="details" hidden>
-                <div class="fg-consultation-booking__selection" data-fg-consultation-selection></div>
+            <div class="fg-consultation-booking__stage" data-fg-consultation-stage="details" data-step="<?php esc_attr_e('Step 3 of 3', 'fenster'); ?>" data-title="<?php esc_attr_e('Your details', 'fenster'); ?>" hidden>
                 <div class="fg-consultation-booking__details">
-                    <div class="fg-consultation-booking__details-head"><span><?php esc_html_e('Step 3 of 3', 'fenster'); ?></span><strong><?php esc_html_e('Your details', 'fenster'); ?></strong><button class="fg-consultation-booking__back" type="button" data-fg-consultation-back="time" aria-label="<?php esc_attr_e('Back to time selection', 'fenster'); ?>" title="<?php esc_attr_e('Back to time selection', 'fenster'); ?>"><span aria-hidden="true">&#8592;</span></button></div>
                     <div class="fg-enquiry-form__row">
                     <label><span><?php esc_html_e('Your name', 'fenster'); ?> <em><?php esc_html_e('Required', 'fenster'); ?></em></span><input type="text" name="name" autocomplete="name" required></label>
                     <label><span><?php esc_html_e('Phone number', 'fenster'); ?> <em><?php esc_html_e('Required', 'fenster'); ?></em></span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" pattern="<?php echo esc_attr($phone_pattern); ?>" title="<?php esc_attr_e('Enter a valid UK phone number.', 'fenster'); ?>" required></label>
@@ -136,6 +136,7 @@ $notices = [
                 <label class="fg-enquiry-form__message"><span><?php esc_html_e('What would you like to discuss?', 'fenster'); ?> <em><?php esc_html_e('Optional', 'fenster'); ?></em></span><textarea name="message" rows="4" placeholder="<?php esc_attr_e('Tell us about your windows, doors, glazing, repairs or showroom visit.', 'fenster'); ?>"></textarea></label>
                 <label class="fg-enquiry-form__consent"><input type="checkbox" name="privacy" value="1" required><span><?php printf(wp_kses(__('I agree that Fenster can use these details to respond to my enquiry. See the <a href="%s">privacy policy</a>.', 'fenster'), ['a' => ['href' => []]]), esc_url(home_url('/privacy-policy/'))); ?></span></label>
                 <div class="fg-enquiry-form__footer"><button class="button" type="submit"><span><?php echo esc_html((string) $args['button_label']); ?></span><i aria-hidden="true">&rarr;</i></button><small><?php esc_html_e('Your preferred time is a request. We will confirm your appointment directly.', 'fenster'); ?></small></div>
+                </div>
             </div>
             </div>
         </div>

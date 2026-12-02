@@ -1033,13 +1033,29 @@ function fenster_send_enquiry_to_adminbase(int $enquiry_id, array $meta, string 
     $project_type = (string) ($meta['_fenster_project_type'] ?? '');
     $is_commercial = stripos($project_type, 'commercial') !== false;
 
+    // AdminBase's lead API has no field this relay uses for any of these, so they
+    // travel in the notes. Until 2026-12-02 the notes carried the message alone: a
+    // consultation reached AdminBase without the date and time the customer chose.
+    $details = [];
+    foreach ([
+        'Project' => $project_type,
+        'Preferred consultation' => (string) ($meta['_fenster_appointment_display'] ?? ''),
+        'Company' => (string) ($meta['_fenster_company'] ?? ''),
+        'Timescale' => (string) ($meta['_fenster_timescale'] ?? ''),
+    ] as $label => $value) {
+        if ($value !== '') {
+            $details[] = $label . ': ' . $value;
+        }
+    }
+
     $result = fenster_adminbase_relay([
         'first_name' => $first_name,
         'last_name' => $last_name,
         'email' => (string) ($meta['_fenster_email'] ?? ''),
         'phone' => (string) ($meta['_fenster_phone'] ?? ''),
         'postcode' => (string) ($meta['_fenster_location'] ?? ''),
-        'notes' => trim($message
+        'notes' => trim(implode("\n", $details)
+            . (trim($message) !== '' ? "\n\n" . $message : '')
             . (fenster_lead_source_summary($meta) !== '' ? "\n\n" . fenster_lead_source_summary($meta) : '')
             . (($meta['_fenster_journey_ref'] ?? '') !== '' ? "\n\nWebsite tracking: " . $meta['_fenster_journey_ref'] : '')),
         'sales_area' => $is_commercial ? 'COMM' : '',

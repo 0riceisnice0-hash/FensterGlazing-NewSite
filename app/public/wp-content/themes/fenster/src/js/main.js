@@ -3274,12 +3274,17 @@ enquiryForms.forEach((form) => {
 document.querySelectorAll('[data-fg-consultation-booking]').forEach((booking) => {
   const form = booking.closest('[data-fg-enquiry-form]');
   const calendar = booking.querySelector('[data-fg-consultation-calendar]');
-  const times = booking.querySelector('[data-fg-consultation-times]');
-  const selection = booking.querySelector('[data-fg-consultation-selection]');
+  const head = booking.querySelector('[data-fg-consultation-head]');
+  const headText = booking.querySelector('[data-fg-consultation-head-text]');
+  const stepLabel = booking.querySelector('[data-fg-consultation-step]');
+  const title = booking.querySelector('[data-fg-consultation-title]');
+  const subtitle = booking.querySelector('[data-fg-consultation-subtitle]');
+  const panel = booking.querySelector('[data-fg-consultation-panel]');
+  const backButtons = booking.querySelectorAll('[data-fg-consultation-back]');
   const dateField = form?.querySelector('[data-fg-consultation-date]');
   const timeField = form?.querySelector('[data-fg-consultation-time]');
-  const stages = booking.querySelectorAll('[data-fg-consultation-stage]');
-  if (!form || !calendar || !times || !selection || !dateField || !timeField || !stages.length) return;
+  const stages = [...booking.querySelectorAll('[data-fg-consultation-stage]')];
+  if (!form || !calendar || !head || !headText || !stepLabel || !title || !subtitle || !panel || !dateField || !timeField || !stages.length) return;
 
   let bankHolidays = [];
   try {
@@ -3289,28 +3294,88 @@ document.querySelectorAll('[data-fg-consultation-booking]').forEach((booking) =>
   }
   const bankHolidayDates = new Set(Array.isArray(bankHolidays) ? bankHolidays : []);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const lastBookableDate = new Date(today);
-  lastBookableDate.setDate(lastBookableDate.getDate() + 30);
+  // Availability runs on the UK clock, whatever the visitor's own timezone, and
+  // is read again at each step because the page may be cached or left open.
+  const londonNow = () => {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(new Date()).map((part) => [part.type, part.value]));
+    return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+  };
+  const timeOptions = [...booking.querySelectorAll('[data-fg-consultation-time-option]')];
+  const isTimeAvailable = (date, time, now = londonNow()) => date > now.date || (date === now.date && time > now.time);
+  let today;
+  let lastBookableDate;
+  const refreshDates = () => {
+    today = new Date(`${londonNow().date}T00:00:00`);
+    lastBookableDate = new Date(today);
+    lastBookableDate.setDate(lastBookableDate.getDate() + 30);
+  };
+  refreshDates();
   let visibleMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   let selectedDate = null;
   let selectedTime = '';
+  const introCopy = subtitle.textContent;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const stageMotion = [];
+  let choiceLockedUntil = 0;
+  const readableSelection = () => `Preferred consultation: ${readableDate(selectedDate)} at ${new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: true }).format(new Date(`2000-01-01T${selectedTime}:00`)).toLowerCase()}`;
+  // One header and one panel: the steps swap inside them. The old step is hidden
+  // at once, so two can never show together; only the new one and the height move.
   const showStage = (stageName, focusSelector = '') => {
-    stages.forEach((stage) => {
-      stage.hidden = stage.dataset.fgConsultationStage !== stageName;
-    });
+    const previousIndex = stages.findIndex((stage) => !stage.hidden);
+    const nextIndex = stages.findIndex((stage) => stage.dataset.fgConsultationStage === stageName);
+    if (nextIndex === -1) return;
+    const changed = Boolean(booking.dataset.fgConsultationActiveStage) && nextIndex !== previousIndex;
+    const boxes = [head, panel];
+    const heightsBefore = boxes.map((box) => box.offsetHeight);
+    stageMotion.splice(0).forEach((motion) => motion.cancel());
+
+    stages.forEach((stage, index) => { stage.hidden = index !== nextIndex; });
     booking.dataset.fgConsultationActiveStage = stageName;
-    if (focusSelector) window.requestAnimationFrame(() => booking.querySelector(focusSelector)?.focus());
+    const stage = stages[nextIndex];
+    stepLabel.textContent = stage.dataset.step || '';
+    title.textContent = stage.dataset.title || '';
+    subtitle.textContent = stageName === 'date' ? introCopy : stageName === 'time' ? readableDate(selectedDate) : readableSelection();
+    const previousStage = stages[nextIndex - 1]?.dataset.fgConsultationStage;
+    backButtons.forEach((button) => { button.hidden = button.dataset.fgConsultationBack !== previousStage; });
+
+    if (!changed) return;
+    choiceLockedUntil = performance.now() + 250;
+    if (!reduceMotion.matches && panel.animate) {
+      const easing = 'ease-in-out';
+      const pace = nextIndex > previousIndex ? 1 : 0.8;
+      const offset = nextIndex > previousIndex ? 14 : -14;
+      boxes.forEach((box, index) => {
+        const heightAfter = box.offsetHeight;
+        if (Math.abs(heightAfter - heightsBefore[index]) < 1) return;
+        stageMotion.push(box.animate([
+          { height: `${heightsBefore[index]}px`, overflow: 'hidden' },
+          { height: `${heightAfter}px`, overflow: 'hidden' },
+        ], { duration: 260 * pace, easing }));
+      });
+      [headText, stage].forEach((element) => stageMotion.push(element.animate([
+        { opacity: 0, transform: `translateX(${offset}px)` },
+        { opacity: 1, transform: 'none' },
+      ], { duration: 220 * pace, easing })));
+    }
+    if (focusSelector) {
+      window.requestAnimationFrame(() => {
+        const target = booking.querySelector(focusSelector);
+        target?.focus({ preventScroll: true });
+        // Moves the page only when the new step's first control is off screen.
+        target?.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+      });
+    }
   };
   const isoDate = (date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
-  const isBookable = (date) => date >= today && date <= lastBookableDate && date.getDay() !== 0 && date.getDay() !== 6 && !bankHolidayDates.has(isoDate(date));
+  const isBookable = (date) => date >= today && date <= lastBookableDate && date.getDay() !== 0 && date.getDay() !== 6 && !bankHolidayDates.has(isoDate(date)) && timeOptions.some((option) => isTimeAvailable(isoDate(date), option.dataset.time || ''));
   const readableDate = (date) => new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date);
-  const updateSelection = () => {
-    if (!selectedDate || !selectedTime) return;
-    selection.textContent = `Preferred consultation: ${readableDate(selectedDate)} at ${new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: true }).format(new Date(`2000-01-01T${selectedTime}:00`)).toLowerCase()}`;
+  const refreshTimes = () => {
+    timeOptions.forEach((option) => { option.disabled = !isTimeAvailable(dateField.value, option.dataset.time || ''); });
   };
   const renderCalendar = () => {
+    refreshDates();
     const monthStart = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1);
     const monthEnd = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 0);
     const canGoBack = visibleMonth.getFullYear() > today.getFullYear() || visibleMonth.getMonth() > today.getMonth();
@@ -3331,24 +3396,33 @@ document.querySelectorAll('[data-fg-consultation-booking]').forEach((booking) =>
     calendar.querySelector('[data-fg-consultation-previous]')?.addEventListener('click', () => { visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1); renderCalendar(); });
     calendar.querySelector('[data-fg-consultation-next]')?.addEventListener('click', () => { visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1); renderCalendar(); });
     calendar.querySelectorAll('[data-fg-consultation-day]').forEach((button) => button.addEventListener('click', () => {
+      if (performance.now() < choiceLockedUntil) return;
       selectedDate = new Date(`${button.dataset.fgConsultationDay}T00:00:00`);
       dateField.value = button.dataset.fgConsultationDay || '';
       selectedTime = '';
       timeField.value = '';
       booking.querySelectorAll('[data-fg-consultation-time-option]').forEach((option) => option.setAttribute('aria-pressed', 'false'));
       renderCalendar();
-      showStage('time', '[data-fg-consultation-time-option]');
+      refreshTimes();
+      showStage('time', '[data-fg-consultation-time-option]:not(:disabled)');
     }));
   };
   booking.querySelectorAll('[data-fg-consultation-time-option]').forEach((button) => button.addEventListener('click', () => {
+    refreshTimes();
+    // The lock stops a double click on a date from landing on a time.
+    if (button.disabled || performance.now() < choiceLockedUntil) return;
     selectedTime = button.dataset.time || '';
     timeField.value = selectedTime;
     booking.querySelectorAll('[data-fg-consultation-time-option]').forEach((option) => option.setAttribute('aria-pressed', option === button ? 'true' : 'false'));
-    updateSelection();
     showStage('details', 'input[name="name"]');
   }));
   booking.querySelectorAll('[data-fg-consultation-back]').forEach((button) => button.addEventListener('click', () => {
-    showStage(button.dataset.fgConsultationBack || 'date');
+    refreshTimes();
+    renderCalendar();
+    const target = button.dataset.fgConsultationBack || 'date';
+    const options = target === 'date' ? '[data-fg-consultation-day]' : '[data-fg-consultation-time-option]';
+    const chosen = `${options}[aria-pressed="true"]:not(:disabled)`;
+    showStage(target, booking.querySelector(chosen) ? chosen : `${options}:not(:disabled)`);
   }));
   showStage('date');
   renderCalendar();

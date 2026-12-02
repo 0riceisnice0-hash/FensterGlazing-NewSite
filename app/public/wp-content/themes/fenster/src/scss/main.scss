@@ -360,17 +360,39 @@ a {
   gap: 1.15rem;
 }
 
-.fg-consultation-booking__stage[data-fg-consultation-stage="date"] {
-  grid-template-rows: auto auto auto;
-}
-
-.fg-consultation-booking__stage[hidden] {
+.fg-consultation-booking__stage[hidden],
+.fg-consultation-booking__back[hidden] {
   display: none;
 }
 
-.fg-consultation-booking__intro,
-.fg-consultation-booking__times > div:first-child,
-.fg-consultation-booking__details-head {
+/* The calendar keeps its space, unseen, while the times show in its place, so
+   the box is the same size for both. */
+.fg-consultation-booking[data-fg-consultation-active-stage="time"] .fg-consultation-booking__stage[data-fg-consultation-stage="date"] {
+  display: grid;
+  visibility: hidden;
+}
+
+.fg-consultation-booking__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.fg-consultation-booking__panel {
+  display: grid;
+  padding: 1rem;
+  border-radius: 10px;
+  background: var(--color-soft);
+}
+
+.fg-consultation-booking__panel > .fg-consultation-booking__stage {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.fg-consultation-booking__head-text {
+  flex: 1;
+  min-width: 0;
   display: grid;
   gap: 0.35rem;
 
@@ -398,10 +420,6 @@ a {
 .fg-consultation-booking__calendar {
   display: grid;
   grid-template-rows: auto auto auto;
-  padding: 1rem;
-  border: 1px solid rgba(0, 45, 58, 0.12);
-  border-radius: 8px;
-  background: var(--color-soft);
 }
 
 .fg-consultation-booking__calendar-head {
@@ -503,16 +521,17 @@ a {
   background: var(--color-accent);
 }
 
-.fg-consultation-booking__times,
+.fg-consultation-booking__stage[data-fg-consultation-stage="time"] {
+  align-content: stretch;
+}
+
 .fg-consultation-booking__details {
   display: grid;
-  gap: 0.85rem;
-  padding-top: 0.15rem;
 }
 
 .fg-consultation-booking__time-options {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(44px, 1fr);
   gap: var(--fg-space-2);
 
   button {
@@ -533,9 +552,17 @@ a {
     background: #e6f6ed;
     color: #087943;
   }
+
+  button:disabled {
+    border-color: transparent;
+    background: transparent;
+    color: rgba(0, 45, 58, 0.28);
+    cursor: not-allowed;
+  }
 }
 
 .fg-consultation-booking__back {
+  flex: 0 0 auto;
   display: grid;
   width: 2.35rem;
   height: 2.35rem;
@@ -563,42 +590,17 @@ a {
   transform: translateX(-2px);
 }
 
-.fg-consultation-booking__selection {
-  display: grid;
-  gap: 0.2rem;
-  padding: 1rem 1.1rem;
-  border: 1px solid rgba(46, 172, 102, 0.24);
-  border-left: 4px solid var(--color-accent);
-  border-radius: 6px;
-  background: linear-gradient(90deg, #e5f6ec, #f7fcf9);
-  color: var(--color-steel);
-  font-weight: 800;
-  line-height: 1.4;
-}
+@media (prefers-reduced-motion: no-preference) {
+  .fg-consultation-booking__days button,
+  .fg-consultation-booking__time-options button { transition: transform 120ms ease-in-out; }
 
-.fg-consultation-booking__selection::before {
-  content: "Preferred appointment";
-  color: var(--color-accent-dark);
-  font-size: 0.67rem;
-  font-weight: 850;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  .fg-consultation-booking__days button:active:not(:disabled),
+  .fg-consultation-booking__time-options button:active:not(:disabled) { transform: scale(0.97); }
 }
 
 /* Final booking step: dedicated light-surface form treatment, not the dark shared-form defaults. */
 .fg-consultation-form.fg-enquiry-form .fg-consultation-booking__details {
   gap: var(--fg-space-4);
-  padding-top: 0;
-}
-
-.fg-consultation-form.fg-enquiry-form .fg-consultation-booking__details-head {
-  gap: 0.28rem;
-  padding-bottom: 0.85rem;
-  border-bottom: 1px solid rgba(0, 45, 58, 0.12);
-}
-
-.fg-consultation-form.fg-enquiry-form .fg-consultation-booking__details-head .fg-consultation-booking__back {
-  margin-top: 0.15rem;
 }
 
 .fg-consultation-form.fg-enquiry-form .fg-enquiry-form__row {
@@ -650,7 +652,7 @@ a {
   padding: 0.8rem 0.9rem;
   border: 1px solid rgba(0, 45, 58, 0.12);
   border-radius: 6px;
-  background: var(--color-soft);
+  background: #ffffff;
   color: var(--color-muted) !important;
 }
 
@@ -675,10 +677,9 @@ a {
 }
 
 @media (max-width: 520px) {
-  .fg-consultation-booking__calendar { padding: 0.7rem; }
+  .fg-consultation-booking__panel { padding: 0.7rem; }
   .fg-consultation-booking__days { gap: 0.22rem; }
   .fg-consultation-booking__days button { min-height: 2.35rem; }
-  .fg-consultation-booking__time-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .fg-consultation-form.fg-enquiry-form .fg-enquiry-form__row { grid-template-columns: 1fr; }
   .fg-consultation-form.fg-enquiry-form .fg-enquiry-form__footer .button { width: 100%; }
@@ -1049,7 +1050,7 @@ a {
 }
 
 .fg-consultation-page__notes li::before {
-  content: "âœ“";
+  content: "\2713";
   display: grid;
   width: 1.2rem;
   height: 1.2rem;
@@ -1361,8 +1362,11 @@ a {
   padding: clamp(3rem, 5vw, 4.75rem) 0;
 }
 
+/* A solid white band, as .fg-cm-proof does on the commercial pages. It was white
+   at 42%, so the page canvas showed through in a different tone and read as a
+   gradient that changed at each edge. Solid, the canvas carries on behind it. */
 .fg-consultation-page__story {
-  background: rgba(255, 255, 255, 0.42);
+  background: var(--color-surface);
 }
 
 .fg-consultation-page__story-grid {
@@ -1412,7 +1416,7 @@ a {
 }
 
 .fg-consultation-page__story-copy li::before {
-  content: "âœ“";
+  content: "\2713";
   color: var(--color-accent-dark);
 }
 
@@ -16736,7 +16740,7 @@ a.fg-cs-card__pill:focus-visible {
 }
 
 .fg-county-selector__content a::after {
-  content: " â†’";
+  content: " \2192";
 }
 
 .fg-county-operations {
@@ -17105,7 +17109,7 @@ a.fg-cs-card__pill:focus-visible {
 }
 
 .fg-county-details__links a::after {
-  content: " â†’";
+  content: " \2192";
   color: var(--color-accent);
 }
 
@@ -19657,7 +19661,7 @@ a.fg-cs-card__pill:focus-visible {
 }
 
 .fg-enquiry-form__audience-options button::after {
-  content: "â†’";
+  content: "\2192";
   position: absolute;
   right: 0.9rem;
   top: 0.9rem;
@@ -21377,7 +21381,7 @@ a.fg-cs-card__pill:focus-visible {
 }
 
 .fg-home-product-step small::after {
-  content: "â†’";
+  content: "\2192";
   position: absolute;
   right: 0;
   color: var(--color-accent);
